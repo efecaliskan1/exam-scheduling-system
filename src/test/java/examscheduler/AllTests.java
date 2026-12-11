@@ -2,10 +2,6 @@ package examscheduler;
 
 import java.lang.reflect.Method;
 
-/**
- * Runs every test class. Run from the project root (tests read files from sample-data/).
- * Exit code 0 = all passed, 1 = at least one failure.
- */
 public final class AllTests {
 
     private static final String[] TEST_CLASSES = {
