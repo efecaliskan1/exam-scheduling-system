@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Exam Scheduling System - User Manual</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px;
+         line-height: 1.5; color: #1d1d1f; }
+  h1 { color: #1f3a5f; border-bottom: 3px solid #1f3a5f; padding-bottom: 6px; }
+  h2 { color: #1f3a5f; margin-top: 36px; border-bottom: 1px solid #ccd5e0; padding-bottom: 4px; }
+  h3 { color: #2d4f7c; }
+  pre, code { font-family: Consolas, monospace; background: #f3f5f8; }
+  pre { padding: 10px 14px; border-radius: 6px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid #ccd5e0; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #e8edf4; }
+  .note { background: #fff8e1; border-left: 4px solid #f0b400; padding: 8px 12px; margin: 12px 0; }
+  .toc a { text-decoration: none; }
+  @media print { body { margin: 0; max-width: none; } h2 { page-break-before: auto; } }
+</style>
+</head>
+<body>
+<h1>Exam Scheduling System<br><small>User Manual - Version 1.0</small></h1>
+<p>SE302 - Section 2 - Team 5. For the Student Affairs Office.</p>
+
+<div class="toc">
+<h2>Contents</h2>
+<ol>
+  <li><a href="#intro">Introduction</a></li>
+  <li><a href="#install">Installation</a></li>
+  <li><a href="#window">The main window</a></li>
+  <li><a href="#import">Importing data</a></li>
+  <li><a href="#period">Setting the examination period</a></li>
+  <li><a href="#generate">Generating a schedule</a></li>
+  <li><a href="#views">Checking the result</a></li>
+  <li><a href="#export">Exporting</a></li>
+  <li><a href="#trouble">Messages and troubleshooting</a></li>
+  <li><a href="#rules">Scheduling rules</a></li>
+  <li><a href="#tutorial">Tutorial with the sample data</a></li>
+</ol>
+</div>
+
+<h2 id="intro">1. Introduction</h2>
+<p>The Exam Scheduling System creates an examination timetable. You provide the list of courses with
+their registered students, the list of classrooms with their capacities, the exam days and the daily
+time slots. The program places every course exam so that no student has clashing or back-to-back
+exams, nobody has more than two exams a day, and every student has a seat.</p>
+<p>The program works completely offline and keeps everything in memory. Nothing is saved
+automatically: export the schedule if you want to keep it.</p>
+
+<h2 id="install">2. Installation</h2>
+<ol>
+  <li>Run <code>ExamSchedulingSystem-1.0.0.exe</code>.</li>
+  <li>If Windows SmartScreen appears, click <b>More info</b> &rarr; <b>Run anyway</b>.</li>
+  <li>Accept the default folder and click <b>Install</b>.</li>
+  <li>Start the program from the Start menu or the desktop shortcut.</li>
+</ol>
+<p>Requirements: Windows 10 or 11 (64-bit). Java does not need to be installed; it is included.</p>
+
+<h2 id="window">3. The main window</h2>
+<table>
+  <tr><th>Area</th><th>Purpose</th></tr>
+  <tr><td><b>File</b> menu</td><td>Import Courses, Import Classrooms, Export Schedule (Ctrl+E), Exit</td></tr>
+  <tr><td><b>Help</b> menu</td><td>Help Contents (F1) - available at all times; About</td></tr>
+  <tr><td><b>Setup</b> tab</td><td>1. Input files, 2. Examination period, 3. Generate</td></tr>
+  <tr><td>View tabs</td><td>Student, Course, Classroom and Day views (grey until a schedule exists)</td></tr>
+  <tr><td>Status bar</td><td>Number of courses, students, classrooms, seats, days, slots and the schedule state</td></tr>
+</table>
+
+<h2 id="import">4. Importing data</h2>
+<h3>Course file</h3>
+<p>A course code on one line, then the list of student IDs in square brackets on the next line:</p>
+<pre>CourseCode_01
+['Std_ID_170', 'Std_ID_077', 'Std_ID_097']
+
+CourseCode_02
+['Std_ID_005', 'Std_ID_077']</pre>
+<h3>Classroom file</h3>
+<p>An optional title line, then <i>name;capacity</i> on each line:</p>
+<pre>ALL OF THE CLASSROOMS; AND THEIR CAPACITIES IN THE SYSTEM
+Classroom_01;40
+Classroom_02;40</pre>
+<p>Click <b>Import Courses...</b> or <b>Import Classrooms...</b> and choose the file. On success the line
+next to the button shows what was read, e.g. <i>20 courses, 239 students</i>.</p>
+<div class="note">If the file has errors, a dialog lists <b>every</b> problem with its line number and the file
+is rejected as a whole. The data you imported before stays unchanged. Fix the lines in Notepad and import
+again.</div>
+
+<h2 id="period">5. Setting the examination period</h2>
+<h3>Exam days</h3>
+<p>Type the first date as <code>YYYY-MM-DD</code>, choose <b>Count</b> (how many consecutive days) and click
+<b>Add Day(s)</b>. To skip weekends or holidays, select them in the list and click <b>Remove Selected</b>.
+The same date cannot be added twice.</p>
+<h3>Time slots</h3>
+<p>Type start and end as <code>HH:mm</code> and click <b>Add Slot</b>. After each slot the fields suggest the
+next one. Slots apply to every exam day, must not overlap and must end after they start.</p>
+<div class="note">Changing the period (or importing a new file) clears the current schedule. Generate again
+afterwards.</div>
+
+<h2 id="generate">6. Generating a schedule</h2>
+<p>Click <b>Generate Schedule</b>. The button is active only when both files are imported and at least one
+day and one slot exist. During generation inputs are locked and a progress bar is shown; Help remains
+available. The search stops after about 10 seconds at most.</p>
+<p>On success the program opens the Course View and shows a summary such as
+<i>Schedule generated in 0.1 s: 20 exams over 10 days</i>.</p>
+
+<h2 id="views">7. Checking the result</h2>
+<table>
+  <tr><th>View</th><th>How to use</th><th>Shows</th></tr>
+  <tr><td>Student</td><td>Type a student ID and press Enter, or pick from the list</td>
+      <td>Each exam of the student with date, time and the classroom where <i>this</i> student sits</td></tr>
+  <tr><td>Course</td><td>Pick a course</td><td>Exam date and time, every classroom used and the number of students in each</td></tr>
+  <tr><td>Classroom</td><td>Pick a classroom; optionally tick <i>Show free slots</i></td><td>All exams held in that room</td></tr>
+  <tr><td>Day</td><td>Pick an exam day</td><td>Every slot of the day with its courses and classrooms</td></tr>
+</table>
+<p>Click a column header to sort the table.</p>
+
+<h2 id="export">8. Exporting</h2>
+<p>Choose <b>File &gt; Export Schedule...</b> or the <b>Export...</b> button, pick a location and a name.
+The CSV file opens in Excel:</p>
+<pre>CourseCode,ExamDate,StartTime,EndTime,Classrooms
+CourseCode_01,2027-01-04,09:00,10:30,Classroom_01</pre>
+<p>Several classrooms of one exam are separated by <code>;</code>. If the file exists you are asked before it
+is replaced. If saving fails (for example the file is open in Excel) choose another path.</p>
+
+<h2 id="trouble">9. Messages and troubleshooting</h2>
+<table>
+  <tr><th>Message</th><th>Meaning / what to do</th></tr>
+  <tr><td>Import both files and add at least one day and one slot.</td><td>Complete the Setup tab.</td></tr>
+  <tr><td>A course exceeds total seating capacity.</td><td>A course has more students than all rooms together. Adding days cannot help; correct the classroom file.</td></tr>
+  <tr><td>No valid schedule could be found. Try adding exam days or time slots.</td><td>The rules cannot be met in the chosen period. Add days or slots. (This is not a proof that no schedule exists.)</td></tr>
+  <tr><td>No schedule found within the time limit. Try adding exam days or time slots.</td><td>The search reached its time limit. Add days or slots.</td></tr>
+  <tr><td>A valid schedule could not be created.</td><td>Try again, or change the period.</td></tr>
+  <tr><td>The examination period contains duplicate dates or overlapping time slots. Correct the settings and try again.</td><td>The date already exists or the slot overlaps another slot.</td></tr>
+  <tr><td>End time must be later than start time.</td><td>Correct the slot times.</td></tr>
+  <tr><td>The schedule could not be saved to this location. Choose another path.</td><td>Close the file in Excel or choose another folder.</td></tr>
+</table>
+<p><b>Tip:</b> when every pair of courses shares at least one student, each day can hold at most two exams
+(in non-adjacent slots). 20 such courses therefore need at least 10 exam days with 4 slots.</p>
+
+<h2 id="rules">10. Scheduling rules</h2>
+<ul>
+  <li>Every course has exactly one exam in exactly one time slot.</li>
+  <li>A student never has two exams in the same slot.</li>
+  <li>A student never has exams in consecutive slots of the same day. The last slot of a day and the first slot of the next day are not consecutive.</li>
+  <li>A student has at most two exams per day.</li>
+  <li>Every student has exactly one seat; a classroom is never over capacity; a large course may use several rooms in the same slot.</li>
+  <li>A classroom hosts only one course exam per slot.</li>
+  <li>When possible, exams are spread evenly over the days. This never overrides a rule above.</li>
+</ul>
+
+<h2 id="tutorial">11. Tutorial with the sample data</h2>
+<p>The installation folder contains <code>app\sample-data</code>.</p>
+<ol>
+  <li>Import Courses &rarr; <code>sampleData_AllAttendanceLists.csv</code> (20 courses, 239 students).</li>
+  <li>Import Classrooms &rarr; <code>sampleData_AllClassroomsAndTheirCapacities.csv</code> (10 rooms, 400 seats).</li>
+  <li>Start date <code>2027-01-04</code>, Count <code>12</code>, Add Day(s). Remove 2027-01-09 and 2027-01-10 (weekend). 10 days remain.</li>
+  <li>Add slots 09:00-10:30, 11:00-12:30, 13:00-14:30, 15:00-16:30.</li>
+  <li>Generate Schedule. Every day gets two exams.</li>
+  <li>Open Student View, type <code>Std_ID_001</code> and press Enter.</li>
+  <li>Export the schedule to your Desktop and open it in Excel.</li>
+</ol>
+</body>
+</html>
