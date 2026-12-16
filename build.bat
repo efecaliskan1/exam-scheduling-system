@@ -50,8 +50,11 @@ if exist src\main\java\examscheduler\Main.java (
 ) else (
   echo == Main.java not written yet - compiled and tested only, no JAR
 )
+
+echo %cmdcmdline% | find /i "%~0" >nul && pause
 exit /b 0
 
 :error
 echo BUILD FAILED
+echo %cmdcmdline% | find /i "%~0" >nul && pause
 exit /b 1
