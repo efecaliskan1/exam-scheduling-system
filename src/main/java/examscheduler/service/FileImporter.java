@@ -7,6 +7,7 @@ import examscheduler.domain.Student;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,7 +31,7 @@ public final class FileImporter {
         try {
             return parseCourses(readLines(file));
         } catch (IOException e) {
-            return ImportResult.failure(fileError(file));
+            return ImportResult.failure(fileError(file, e, "course"));
         }
     }
 
@@ -38,18 +39,24 @@ public final class FileImporter {
         try {
             return parseClassrooms(readLines(file));
         } catch (IOException e) {
-            return ImportResult.failure(fileError(file));
+            return ImportResult.failure(fileError(file, e, "classroom"));
         }
     }
 
-    private static String fileError(Path file) {
-        return "The file " + file.getFileName() + " could not be read as UTF-8 text.";
+    private static String fileError(Path file, IOException e, String expectedType) {
+        String fileName = file != null && file.getFileName() != null ? file.getFileName().toString() : "selected file";
+        boolean missingFile = (file != null && Files.notExists(file)) || e instanceof NoSuchFileException;
+        if (missingFile) {
+            return "The file " + fileName + " was not found. Please check the file path and select a valid "
+                    + expectedType + " file.";
+        }
+        return "The file " + fileName + " could not be read as UTF-8 text.";
     }
 
     /** Reads UTF-8 lines, keeping physical line positions; an initial byte-order mark is removed. */
     static List<String> readLines(Path file) throws IOException {
         List<String> lines = new ArrayList<>(Files.readAllLines(file, StandardCharsets.UTF_8));
-        if (!lines.isEmpty() && lines.get(0).startsWith("﻿")) {
+        if (!lines.isEmpty() && lines.get(0).startsWith("\uFEFF")) {
             lines.set(0, lines.get(0).substring(1));
         }
         return lines;
@@ -81,6 +88,11 @@ public final class FileImporter {
                     errors.add("Line " + lineNo + ": Enrollment list has no course code before it.");
                     continue;
                 }
+                if (text.contains(";")) {
+                    errors.add("Line " + lineNo + ": Expected a course code (e.g. CE101), not a semicolon-separated "
+                            + "classroom line. Did you select the classroom file by mistake?");
+                    continue;
+                }
                 pendingCode = text;
                 pendingLine = lineNo;
                 pendingDuplicate = registerCode(text, lineNo, codeLines, errors);
@@ -88,7 +100,10 @@ public final class FileImporter {
             }
 
             if (!isList) {
-                errors.add("Line " + pendingLine + ": Missing enrollment list for course " + pendingCode + ".");
+                String hint = text.contains(";")
+                        ? " Hint: Classroom lines use 'name;capacity'; course files expect a bracketed list like ['S001', 'S002']."
+                        : " Hint: Expected a student list like ['S001', 'S002'] after course code " + pendingCode + ".";
+                errors.add("Line " + pendingLine + ": Missing enrollment list for course " + pendingCode + "." + hint);
                 pendingCode = text;
                 pendingLine = lineNo;
                 pendingDuplicate = registerCode(text, lineNo, codeLines, errors);
@@ -120,10 +135,11 @@ public final class FileImporter {
             pendingCode = null;
         }
         if (pendingCode != null) {
-            errors.add("Line " + pendingLine + ": Missing enrollment list for course " + pendingCode + ".");
+            errors.add("Line " + pendingLine + ": Missing enrollment list for course " + pendingCode
+                    + ". Hint: Expected a line like ['S001', 'S002'].");
         }
         if (errors.isEmpty() && courses.isEmpty()) {
-            errors.add("The course file contains no courses.");
+            errors.add("The course file contains no courses. Hint: Expected course codes and student lists like ['S001', 'S002'].");
         }
         return errors.isEmpty() ? ImportResult.success(List.copyOf(courses)) : ImportResult.failure(errors);
     }
@@ -221,13 +237,21 @@ public final class FileImporter {
             }
             if (!firstSeen) {
                 firstSeen = true;
+                if (text.startsWith("[")) {
+                    errors.add("Line " + lineNo + ": Expected classroom entries in 'name;capacity' format, "
+                            + "not a course student list. Did you select the course file by mistake?");
+                    continue;
+                }
                 if (!looksLikeRecord(text)) {
                     continue; // title / header line, e.g. "Classroom;Capacity"
                 }
             }
             String[] fields = text.split(";", -1);
             if (fields.length != 2) {
-                errors.add("Line " + lineNo + ": Expected exactly two fields: name;capacity.");
+                String hint = text.startsWith("[")
+                        ? " Hint: Did you select the course file instead of the classroom file?"
+                        : " Hint: Use 'name;capacity' (e.g. D101;45).";
+                errors.add("Line " + lineNo + ": Expected exactly two fields: name;capacity." + hint);
                 continue;
             }
             String name = fields[0].strip();
@@ -254,7 +278,7 @@ public final class FileImporter {
             }
         }
         if (errors.isEmpty() && rooms.isEmpty()) {
-            errors.add("The classroom file contains no classrooms.");
+            errors.add("The classroom file contains no classrooms. Hint: Expected lines like 'name;capacity'.");
         }
         return errors.isEmpty() ? ImportResult.success(List.copyOf(rooms)) : ImportResult.failure(errors);
     }
